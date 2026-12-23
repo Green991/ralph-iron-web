@@ -28,6 +28,10 @@ button.on,button:active{transform:translateY(.9cqw);filter:brightness(.83)}
 #paw:before{content:'';position:absolute;width:2cqw;height:2.5cqw;border-radius:60%;left:0;top:-3cqw;background:#23143844;box-shadow:3cqw -.4cqw #23143844,5.5cqw 1.5cqw #23143844,-2.5cqw 2cqw #23143844}
 #notice{position:absolute;z-index:5;left:6%;right:6%;top:67cqw;padding:3cqw;border:1px solid #ffd574;color:#fff4db;background:#19152ff5;border-radius:2cqw;text-align:center;font:bold 3.6cqw/1.35 Arial;pointer-events:none}
 body{height:100vh;height:100dvh}
+
+html.arcade-full,html.arcade-full body{margin:0;overflow:hidden;overscroll-behavior:none;height:100%}
+.arcade-full main{position:fixed;top:var(--top);left:var(--left);margin:0}
+.arcade-full .small{bottom:clamp(4cqw,calc(30% - 48cqw),8cqw)}
 </style>
 <main><section><header>POWER</header><canvas width="320" height="288" aria-label="El recreo de Ralph e Iron"></canvas><footer>RALPH &amp; IRON <b>C<i>O</i><i>L</i><i>O</i><i>R</i></b></footer></section>
 <button id="sound" aria-label="Sonido">♫</button><div id="paw"></div><button id="full" aria-label="Pantalla completa">⛶ Ampliar</button>
@@ -298,9 +302,23 @@ document.onvisibilitychange=()=>{if(document.hidden)onblur()}
 $('#sound').onclick=()=>{wake();sound=!sound;$('#sound').textContent=sound?'♫':'×♫';beep(560)}
 const root=document.documentElement,full=$('#full'),notice=$('#notice')
 function fit(){
+ root.classList.toggle('arcade-full',expanded())
  let css=getComputedStyle(document.body),px=k=>parseFloat(css[k])||0
  let w=Math.min(innerWidth,window.visualViewport?.width||innerWidth)-px('paddingLeft')-px('paddingRight')
  let h=Math.min(innerHeight,window.visualViewport?.height||innerHeight)-px('paddingTop')-px('paddingBottom')
+ let active=expanded()
+
+ if(active){
+   let vv=window.visualViewport
+   let left=(vv?.offsetLeft||0)+px('paddingLeft'),top=(vv?.offsetTop||0)+px('paddingTop')
+   let width=Math.floor(Math.min(w,(h-16)/1.74,760))
+   let height=Math.floor(Math.min(h-16,width*2.08))
+   root.style.setProperty('--top',Math.floor(top+Math.min(16,(h-height)/2))+'px')
+   root.style.setProperty('--left',Math.floor(left+(w-width)/2)+'px')
+   root.style.setProperty('--width',width+'px')
+   root.style.setProperty('--height',height+'px')
+   return
+ }
  let width=Math.min(w,h/174*100,760)
  root.style.setProperty('--width',width+'px')
  root.style.setProperty('--height',Math.min(h,width*2.35)+'px')
@@ -308,11 +326,14 @@ function fit(){
 fit()
 window.addEventListener('resize',fit)
 window.visualViewport?.addEventListener('resize',fit)
+window.visualViewport?.addEventListener('scroll',fit)
 function expanded(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
 function syncFull(){
  full.textContent=expanded()?'⛶ Salir':'⛶ Ampliar'
  full.setAttribute('aria-label',expanded()?'Salir de pantalla completa':'Pantalla completa')
  notice.hidden=true;fit()
+ requestAnimationFrame(fit)
+ for(const ms of [120,400,850])setTimeout(fit,ms)
 }
 let hide
 function blocked(){
