@@ -239,6 +239,35 @@ for(let b of balls){b.x+=b.dx*dt;b.y+=b.dy*dt;if(!id&&b.y<70)b.dy=Math.abs(b.dy)
 balls=balls.filter(b=>!b.dead&&b.y<300&&b.x>-30&&b.x<350)
 labels=labels.filter(l=>(l.l-=dt)>0)
 }
+const clogColors={K:'#32243b',S:'#ae8464',B:'#ebd2a9',L:'#fff0cd',D:'#705348',H:'#51404a',G:'#99e3b2',M:'#428d76',W:'#dbffdc',P:'#e89f79',F:'#ffce9e'}
+const clogArt=[
+'..........KKKKKKKKKKKK....',
+'...KKKKKKKMLLLLLLLLLLLKK..',
+'..KLLLLLLMGGBBHHBBHHBBBLK.',
+'.KLDDDDDMWGGBBHHBBHHBBBBK.',
+'.KDPFFFFMWGGBBBBBBBBBBBBLK',
+'KBDPFFFFMWGGBHHBBHHBBHHBLK',
+'KBDPFFFFMWGGBHHBBHHBBHHBLK',
+'KBDPFFFFMWGGBBBBBBBBBBBBLK',
+'KBDPPFFFMGGGBBHHBBHHBBBBLK',
+'.KBSDDDDMGGGBBHHBBHHBBBBK.',
+'.KBBSSSSMGMGBBBBBBBBBBSBK.',
+'..KBBBBBMWWMBBBBBSSSSSSK..',
+'...KKSSSSMMSSSSSSKKKKKK...',
+'.....KKKKKKKKKKKK.........']
+function clogs(x,y,dir){
+ for(let side of [-1,1]){
+  const stride=side*Math.sin(t/6),cx=Math.round(x+stride*5),cy=Math.round(y+side*8)
+  r(cx-11,cy-4,24,12,'#60334555')
+  for(let j=0;j<14;j++){
+   let row=clogArt[j]
+   for(let i=0;i<row.length;i++){
+    let f=clogColors[row[i]]
+    if(f)r(cx+dir*(i-13),cy+side*(j-7),1,1,f)
+   }
+  }
+ }
+}
 function play(){
 if(id)city();else{r(0,0,320,288,'#efb07e');kitchen()}
 for(let o of items)if(id){cat(o.x,o.y,o.k,o.k===4?2:1);if(o.h>1)txt('♥ '+o.h,o.x,o.y+18,10,gold)}else if(o.life>1||t%12<8)food(o.x,o.y,o.k)
@@ -247,7 +276,7 @@ for(let b of balls){let {x,y,k}=b
 if(id){disc(x,y,8,ink);disc(x,y,7,pink);for(let i=-4;i<5;i+=3)r(x+i,y-4,2,8,'#b52e64');r(x+6,y+3,4,2,pink);r(x+9,y+4,2,6,pink)}
 else if(!k){disc(x,y,15,ink);disc(x,y,12,'#586089');disc(x,y,7,'#313958');r(x-4,y-2,8,3,mint);r(x-9,y+7,17,2,cream)}
 else if(k===1){r(x-2,y-35,4,34,ink);box(x-15,y-6,30,12,'#2699a2');for(let i=-12;i<=12;i+=4)r(x+i,y+4,3,7,cream)}
-else for(let i of [-1,1]){let a=y+i*5*Math.sin(t/6);box(x+i*7-7,a-12,14,24,'#c13755');r(x+i*7-5,a-2,10,6,cream)}}
+else clogs(x,y,Math.sign(b.dx))}
 if(power>0&&id){r(0,0,320,288,'#ffffff55');txt('¡¡GUAU!!',160,144,36,gold)}
 if(shield<=0||t%12<7){r(p.x-14,p.y,29,3,'#15132655');run=true;pup(p.x,p.y,id,p.d);run=false}
 for(let l of labels)txt(l.s,clamp(l.x,49,271),l.y-32+l.l*25,11,cream)
