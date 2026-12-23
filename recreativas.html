@@ -206,10 +206,11 @@ function addFood(){let o;for(let i=0;i<20;i++){o={x:rnd(25,295),y:rnd(76,266),k:
 function pop(x,y,s){labels.push({x,y,s,l:.85})}
 function gain(o,n){score+=n;pop(o.x,o.y,'+'+n);beep(640,.09,1050)}
 function hurt(){if(shield>0)return;shield=1.6;combo=0;beep(220,.3,52);if(--lives===0){mode='over';record=score>(best[id][0]||0);best[id]=[...best[id],score].sort((a,b)=>b-a).slice(0,5);try{localStorage.riArcade1=JSON.stringify(best)}catch{}}}
+const target=[6,10]
 function special(){if(mode!=='play')return
-if(id&&charge>=8){charge=0;power=.45;balls=[];for(let o of items)gain(o,50);items=[];beep(120,.4,700)}
-else if(!id&&charge>=5){charge=0;power=5;pop(p.x,p.y-22,'¡ASPIRADORA!');beep(260,.22,910)}
-else pop(p.x,p.y-16,'B  '+charge+'/'+(id?8:5))}
+if(id&&charge>=target[1]){charge=0;power=.45;balls=[];for(let o of items)gain(o,50);items=[];beep(120,.4,700)}
+else if(!id&&charge>=target[0]){charge=0;power=5;pop(p.x,p.y-22,'¡ASPIRADORA!');beep(260,.22,910)}
+else if(power<=0)pop(p.x,p.y-16,'B  '+(id?charge:combo)+'/'+target[id])}
 function down(k){return keys.has(k)||padKeys.has(k)}
 function update(dt){
 time+=dt;cool-=dt;sprint-=dt;if(!id&&held&&cool<=0){sprint=.42;cool=1.5;beep(190,.08,480)}shield-=dt;power-=dt;chain-=dt;spawn-=dt;enemy-=dt;shot-=dt;fx-=dt*60
@@ -224,7 +225,7 @@ if(spawn<=0){if(items.length<8)addFood();spawn=.78-dif*.13}
 if(enemy<=0){let d=Math.random()<.5?1:-1;balls.push({x:d>0?-20:340,y:rnd(80,262),dx:d*(55+dif*40),dy:rnd(-28,28),k:Math.floor(rnd(0,3))});enemy=2.5-dif*.68}
 for(let o of items){o.life-=dt;let x=p.x-o.x,y=p.y-12-o.y,D=Math.hypot(x,y)
 if(power>0&&D<100){o.x+=x*dt*6;o.y+=y*dt*6}
-if(D<21){gain(o,[10,25,50,100,30,250][o.k]);o.life=0;fx=26;combo=chain>0?combo+1:1;chain=2.6;if(combo>=5){combo=0;charge=5;pop(p.x,p.y-22,'¡PULSA B!')}}}
+if(D<21){gain(o,[10,25,50,100,30,250][o.k]);o.life=0;fx=26;if(power>0||charge)continue;combo=chain>0?combo+1:1;chain=2.6;if(combo>=target[0]){combo=chain=0;charge=target[0];pop(p.x,p.y-22,'¡PULSA B!')}}}
 items=items.filter(o=>o.life>0);if(chain<=0)combo=0
 }else{
 if(!items.length&&spawn<=0){let boss=level%5===0;for(let j=0;j<(boss?1:Math.min(12,4+level));j++){let k=boss?4:Math.floor(rnd(0,Math.min(4,level)));items.push({x:boss?160:32+j%6*50,y:(boss?65:48)+Math.floor(j/6)*36,k,h:k===4?15:k===3?3:1,d:1,phase:j})}level++;spawn=1.7}
@@ -232,7 +233,7 @@ if(held&&shot<=0){waves.push({x:p.x+p.d*10,y:226});shot=.22;beep(175,.055,90)}
 if(enemy<=0&&items.length){let o=items[Math.floor(Math.random()*items.length)];balls.push({x:o.x,y:o.y,dx:clamp((p.x-o.x)*.68,-85,85),dy:57+dif*36});enemy=Math.max(.36,1.48-level*.055)}
 for(let o of items){o.x+=dt*o.d*(o.k===1?90:o.k===4?110:36+dif*17);if(o.x>293)o.d=-1;else if(o.x<27)o.d=1;o.y+=dt*(o.k===4?0:4+dif*3);if(o.k===2)o.y+=dt*26*Math.cos(time*4+o.phase)
 if(o.y>231){o.h=0;hurt();if(mode==='over')return}}
-for(let w of waves){w.y-=dt*247;for(let o of items)if(o.h>0&&Math.abs(w.x-o.x)<(o.k===4?32:19)&&Math.abs(o.y-w.y)<(o.k===4?24:12)){w.y=-100;charge=Math.min(8,charge+1);if(--o.h===0)gain(o,[25,45,65,90,500][o.k]);break}}
+for(let w of waves){w.y-=dt*247;for(let o of items)if(o.h>0&&Math.abs(w.x-o.x)<(o.k===4?32:19)&&Math.abs(o.y-w.y)<(o.k===4?24:12)){w.y=-100;charge=Math.min(target[1],charge+1);if(--o.h===0)gain(o,[25,45,65,90,500][o.k]);break}}
 waves=waves.filter(w=>w.y>22);items=items.filter(o=>o.h>0)
 }
 for(let b of balls){b.x+=b.dx*dt;b.y+=b.dy*dt;if(!id&&b.y<70)b.dy=Math.abs(b.dy);if(!id&&b.y>271)b.dy=-Math.abs(b.dy);if(Math.hypot(p.x-b.x,p.y-(id?18:12)-b.y)<(id?19:24)){hurt();b.dead=true;if(mode==='over')return}}
@@ -280,8 +281,8 @@ else clogs(x,y,Math.sign(b.dx))}
 if(power>0&&id){r(0,0,320,288,'#ffffff55');txt('¡¡GUAU!!',160,144,36,gold)}
 if(shield<=0||t%12<7){r(p.x-14,p.y,29,3,'#15132655');run=true;pup(p.x,p.y,id,p.d);run=false}
 for(let l of labels)txt(l.s,clamp(l.x,49,271),l.y-32+l.l*25,11,cream)
-r(0,0,320,26,ink);txt('♥'.repeat(lives),6,18,16,pink,'left');txt(score+' pts',91,18,12);txt(id?'OLA '+(level-1):power>0?'ASPIRA '+Math.ceil(power):'×'+combo+'/5',172,18,12,mint)
-let max=id?8:5;txt(charge>=max?'B LISTO':'B '+charge+'/'+max,244,18,12,gold);btn(282,0,38,26,'Ⅱ',pause)
+r(0,0,320,26,ink);txt('♥'.repeat(lives),6,18,16,pink,'left');txt(score+' pts',91,18,12);txt(id?'OLA '+(level-1):power>0?'ASPIRA '+Math.ceil(power):'×'+combo+'/'+target[0],172,18,12,mint)
+let max=target[id];txt(charge>=max?'B LISTO':'B '+(id?charge:combo)+'/'+max,244,18,12,gold);btn(282,0,38,26,'Ⅱ',pause)
 if(!id&&chain>0)r(143,22,Math.ceil(54*chain/2.6),2,mint)
 if(!id&&cool>0)r(0,26,Math.round(320*cool/1.5),2,pink)
 }
@@ -297,7 +298,7 @@ btn(73,228,174,34,'B  VOLVER',home,'#513a79',14);return}
 let info=mode==='info',paused=mode==='pause'
 txt(info?(id?'¡Gatos en mi territorio!':'¡Aquí ha caído algo!'):paused?'PAUSA':record?'¡NUEVO RÉCORD!':'FIN DE PARTIDA',160,43,17,gold)
 pup(153,108,id,1,1.35)
-let lines=info?id?['◀ ▶  Muévete por el tejado','Mantén A para ladrar.','Esquiva ovillos y frena a los gatos.','8 impactos cargan el superladrido.','Pulsa B cuando se ilumine.']:['Cruceta para moverte · A para correr','Recoge comida y lame la salsa.','¡Esquiva pies, fregona y robot!','5 seguidas cargan la aspiradora.','Pulsa B cuando se ilumine.']:[score+' PUNTOS','Récord personal  '+(best[id][0]||0),paused?'START para continuar':id?'¡Otra vez en el tejado!':'¿Seguro que no queda ni una miga?']
+let lines=info?id?['◀ ▶  Muévete por el tejado','Mantén A para ladrar.','Esquiva ovillos y frena a los gatos.',target[1]+' impactos cargan el superladrido.','Pulsa B cuando se ilumine.']:['Cruceta para moverte · A para correr','Recoge comida y lame la salsa.','¡Esquiva pies, fregona y robot!',target[0]+' seguidas cargan la aspiradora.','Pulsa B cuando se ilumine.']:[score+' PUNTOS','Récord personal  '+(best[id][0]||0),paused?'START para continuar':id?'¡Otra vez en el tejado!':'¿Seguro que no queda ni una miga?']
 lines.forEach((s,j)=>txt(s,160,132+j*19,j===0&&!info?17:12,j===0||j===4?mint:cream))
 btn(19,228,105,34,'B  MENÚ',home,'#493569',13);btn(130,228,171,34,info?'A  EMPEZAR':paused?'A  CONTINUAR':'A  REINTENTAR',paused?resume:start,id?'#12685e':'#ac3257',14)}
 function wake(){try{if(!audio){audio=new AudioContext();beep(392,.09,587);setTimeout(()=>beep(784,.14),95)}if(audio.state==='suspended')audio.resume()}catch{}}
@@ -388,6 +389,6 @@ function frame(now){let dt=Math.min(.05,(now-last)/1000);last=now;t+=dt*60;butto
 if(mode==='play')update(dt)
 if(mode==='boot'){boot+=dt;r(0,0,320,288,ink);stars();pup(Math.min(112,boot*190),146,0,1,1.4);pup(Math.max(208,320-boot*190),146,1,-1,1.4);txt('RALPH & IRON',160,183,23,gold);if(boot>1.2)mode='menu'}
 else if(mode==='menu')menu();else if(mode==='play')play();else panel()
-$('#b').classList.toggle('ready',mode==='play'&&charge>=(id?8:5));requestAnimationFrame(frame)}
+$('#b').classList.toggle('ready',mode==='play'&&charge>=(target[id]));requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
 </script></html>
